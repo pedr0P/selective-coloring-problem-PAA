@@ -1,6 +1,114 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+
+pair<vector<int>, int> zykov(const vector<vector<int>> &graph) {
+    int n = static_cast<int>(graph.size());
+    if (n == 0)
+        return {{}, 0};
+
+    vector<vector<bool>> adj(n, vector<bool>(n, false));
+    for (int u = 0; u < n; ++u) {
+        for (int v : graph[u]) {
+            if (u != v && v >= 0 && v < n) {
+                adj[u][v] = true;
+                adj[v][u] = true;
+            }
+        }
+    }
+
+    int bestCount = n + 1;
+    vector<int> bestColors(n, 0);
+
+    function<void(const vector<vector<int>> &, const vector<vector<bool>> &)> solve =
+        [&](const vector<vector<int>> &comp, const vector<vector<bool>> &mat) {
+            int m = static_cast<int>(comp.size());
+            if (m == 0)
+                return;
+
+            int u = -1, v = -1;
+            for (int i = 0; i < m && u == -1; ++i) {
+                for (int j = i + 1; j < m; ++j) {
+                    if (!mat[i][j]) {
+                        u = i;
+                        v = j;
+                        break;
+                    }
+                }
+            }
+
+            if (u == -1) {
+                if (m < bestCount) {
+                    bestCount = m;
+                    vector<int> candidate(n, 0);
+                    for (int c = 0; c < m; ++c) {
+                        for (int orig : comp[c]) {
+                            candidate[orig] = c;
+                        }
+                    }
+                    bestColors = candidate;
+                }
+                return;
+            }
+
+            if (m >= bestCount)
+                return;
+
+            {
+                vector<vector<int>> nextComp;
+                nextComp.reserve(m);
+                for (int i = 0; i < m; ++i) {
+                    if (i != u && i != v)
+                        nextComp.push_back(comp[i]);
+                }
+                vector<int> merged = comp[u];
+                merged.insert(merged.end(), comp[v].begin(), comp[v].end());
+                nextComp.push_back(move(merged));
+
+                int nm = static_cast<int>(nextComp.size());
+                int mergedIdx = nm - 1;
+                vector<vector<bool>> nextMat(nm, vector<bool>(nm, false));
+
+                auto mapIdx = [&](int idx) -> int {
+                    if (idx == u || idx == v)
+                        return mergedIdx;
+                    int shift = (idx > u ? 1 : 0) + (idx > v ? 1 : 0);
+                    return idx - shift;
+                };
+
+                for (int i = 0; i < m; ++i) {
+                    for (int j = i + 1; j < m; ++j) {
+                        if (mat[i][j]) {
+                            int ni = mapIdx(i);
+                            int nj = mapIdx(j);
+                            if (ni != nj) {
+                                nextMat[ni][nj] = true;
+                                nextMat[nj][ni] = true;
+                            }
+                        }
+                    }
+                }
+
+                solve(nextComp, nextMat);
+            }
+
+            {
+                vector<vector<bool>> nextMat = mat;
+                nextMat[u][v] = true;
+                nextMat[v][u] = true;
+                solve(comp, nextMat);
+            }
+        };
+
+    vector<vector<int>> initialComp(n);
+    for (int i = 0; i < n; ++i)
+        initialComp[i] = {i};
+
+    solve(initialComp, adj);
+
+    return {bestColors, bestCount};
+}
+
 pair<vector<int>, int> dsatur(const vector<vector<int>> &graph) {
     int n = graph.size();
     vector<int> color(n, -1);
