@@ -1,18 +1,15 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-// The return is {color assigned to each vertex, number of colors used}
 pair<vector<int>, int> dsatur(const vector<vector<int>> &graph) {
     int n = graph.size();
-    vector<int> color(n, -1); // -1 indicates not colored yet
+    vector<int> color(n, -1);
 
     for (int step = 0; step < n; ++step) {
         int best = -1;
         int bestSaturation = -1;
         int bestDegree = -1;
 
-        // Pick uncolored vertex with the highest saturation
-        // If tied, pick the one with the most neighbors
         for (int v = 0; v < n; ++v) {
             if (color[v] != -1)
                 continue;
@@ -34,7 +31,6 @@ pair<vector<int>, int> dsatur(const vector<vector<int>> &graph) {
             }
         }
 
-        // Find the smallest color not used by a neighbor
         set<int> unavailableColors;
         for (int neighbor : graph[best]) {
             if (color[neighbor] != -1)
@@ -48,7 +44,6 @@ pair<vector<int>, int> dsatur(const vector<vector<int>> &graph) {
         color[best] = chosenColor;
     }
 
-    // Colors start at 0, so the number of colors is largest color + 1
     int colorCount = 0;
     for (int c : color)
         colorCount = max(colorCount, c + 1);
@@ -56,19 +51,16 @@ pair<vector<int>, int> dsatur(const vector<vector<int>> &graph) {
     return {color, colorCount};
 }
 
-// Build graph with only select tasks
 vector<vector<int>> buildSelectedGraph(const vector<int> &selection, const vector<set<int>> &fullGraph) {
 
     int groupCount = selection.size();
 
-    // Map original task IDs to IDs in the smaller selected graph
     vector<int> selectedId(fullGraph.size(), -1);
     for (int i = 0; i < groupCount; ++i)
         selectedId[selection[i]] = i;
 
     vector<vector<int>> selectedGraph(groupCount);
 
-    // Keep edge only when both tasks at its ends were selected
     for (int i = 0; i < groupCount; ++i) {
         int originalTask = selection[i];
 
@@ -81,7 +73,6 @@ vector<vector<int>> buildSelectedGraph(const vector<int> &selection, const vecto
     return selectedGraph;
 }
 
-// Build a selected graph, color it, and return the number of colors
 int evaluate(const vector<int> &selection, const vector<set<int>> &fullGraph) {
 
     vector<vector<int>> selectedGraph =
@@ -91,16 +82,12 @@ int evaluate(const vector<int> &selection, const vector<set<int>> &fullGraph) {
     return colorCount;
 }
 
-// GRASP: choose one task from each group.
-// Candidate score is the DSATUR color count for the partial selection.
 vector<int> constructSolution(int groupCount, int tasksPerGroup, const vector<set<int>> &graph, double alpha, mt19937 &rng) {
     vector<int> selection;
 
     for (int group = 0; group < groupCount; ++group) {
-        // Each candidate has a task ID and its score
         vector<pair<int, int>> candidates;
 
-        // Try each task in the group as the next choice
         for (int j = 0; j < tasksPerGroup; ++j) {
             int task = group * tasksPerGroup + j;
 
@@ -111,7 +98,6 @@ vector<int> constructSolution(int groupCount, int tasksPerGroup, const vector<se
             candidates.push_back({task, score});
         }
 
-        // Find the best and worst scores in this group
         int bestScore = INT_MAX;
         int worstScore = INT_MIN;
 
@@ -120,7 +106,6 @@ vector<int> constructSolution(int groupCount, int tasksPerGroup, const vector<se
             worstScore = max(worstScore, score);
         }
 
-        // The RCL (restricted candidates list) contains candidates whose score is close to the best
         double threshold =
             bestScore + alpha * (worstScore - bestScore);
 
@@ -130,7 +115,6 @@ vector<int> constructSolution(int groupCount, int tasksPerGroup, const vector<se
                 rcl.push_back(task);
         }
 
-        // Pick randomly from the RCL
         uniform_int_distribution<int> pick(0, rcl.size() - 1);
         selection.push_back(rcl[pick(rng)]);
     }
@@ -138,8 +122,6 @@ vector<int> constructSolution(int groupCount, int tasksPerGroup, const vector<se
     return selection;
 }
 
-// Try replacing one selected task with another task from the same group
-// Keep improving changes until no single replacement helps
 void improveSolution(vector<int> &selection, int tasksPerGroup, const vector<set<int>> &graph) {
     bool improved = true;
 
@@ -192,8 +174,6 @@ int main() {
 
     int taskCount = groupCount * tasksPerGroup;
 
-    // taskName[id] stores the task's name
-    // idOf[name] gives the task's ID
     vector<string> taskName(taskCount);
     unordered_map<string, int> idOf;
 
@@ -209,7 +189,6 @@ int main() {
         idOf[taskName[task]] = task;
     }
 
-    // Read conflicts and build an undirected graph
     vector<set<int>> graph(taskCount);
 
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
@@ -236,13 +215,11 @@ int main() {
                 return 1;
             }
 
-            // Store both directions
             graph[task].insert(neighbor);
             graph[neighbor].insert(task);
         }
     }
 
-    // GRASP settings
     const int iterations = 500;
     const double alpha = 0.25;
     mt19937 rng(random_device{}());
@@ -250,7 +227,6 @@ int main() {
     vector<int> bestSelection;
     int bestWorkerCount = INT_MAX;
 
-    // Build and improve many candidate selections
     for (int iteration = 0; iteration < iterations; ++iteration) {
         vector<int> selection = constructSolution(groupCount, tasksPerGroup, graph, alpha, rng);
 
@@ -264,7 +240,6 @@ int main() {
         }
     }
 
-    // Build the best selection's graph and color it once more
     vector<vector<int>> bestGraph = buildSelectedGraph(bestSelection, graph);
 
     auto [bestColors, workerCount] = dsatur(bestGraph);
