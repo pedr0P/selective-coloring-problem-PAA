@@ -11,12 +11,12 @@ Como executar:
 - Metaheurística:
     ``` bash
 
-        run_cases_grasp.py
+        python3 run_cases_grasp.py
 
     ```
 - Exato:
     ``` bash
 
-        run_cases_exact.py
+        python3 run_cases_exact.py
 
     ```
