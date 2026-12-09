@@ -6,22 +6,24 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cases", default="test_cases")
-    parser.add_argument("--source", default="main.cpp")
-    parser.add_argument("--executable", default="solution")
+    parser.add_argument("--source", default="main-exact.cpp")
+    parser.add_argument("--executable", default="solution-exact")
     parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument("--chart", default="analysis.png")
+    parser.add_argument("--chart", default="analysis-exact.png")
     args = parser.parse_args()
 
     cases_dir = Path(args.cases)
     executable = Path(args.executable).resolve()
 
     subprocess.run(
-        ["g++", "-O2", "-std=c++17", str(Path(args.source).resolve()),
-         "-o", str(executable)],
+        [
+            "g++", "-O2", "-std=c++17",
+            str(Path(args.source).resolve()),
+            "-o", str(executable),
+        ],
         check=True,
     )
 
@@ -51,7 +53,9 @@ def main():
                     worker_counts.append(int(line.split(":")[1].strip()))
                     break
             else:
-                raise RuntimeError(f"Missing 'Workers needed:' in {case_path}")
+                raise RuntimeError(
+                    f"Missing 'Workers needed:' in {case_path}"
+                )
 
         runtime = statistics.median(runtimes)
         workers = statistics.median(worker_counts)
@@ -71,8 +75,8 @@ def main():
         workers_ax.plot(x, [row[3] for row in data], "o-", label=f"{density:.2f}")
 
     for ax, title, ylabel in (
-        (runtime_ax, "Runtime by graph size", "Median runtime (seconds)"),
-        (workers_ax, "Workers found", "Median workers"),
+        (runtime_ax, "Exact algorithm runtime by graph size", "Median runtime (seconds)"),
+        (workers_ax, "Workers found by exact algorithm", "Median workers"),
     ):
         ax.set(title=title, xlabel="Number of task vertices", ylabel=ylabel)
         ax.grid(True)
@@ -85,4 +89,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
